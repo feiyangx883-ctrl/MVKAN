@@ -22,7 +22,6 @@ The framework supports both **classification** and **regression** tasks across v
 - 🔄 **KAN Architecture**: Leverages Fourier-based KAN variants for enhanced expressiveness
 - 📊 **Comprehensive Benchmarks**: Supports popular small molecule datasets (BBBP, BACE, SIDER, Tox21, etc.)
 - 🎯 **Dual-task Support**: Classification and regression tasks
-- 🔍 **Interpretability**: Built-in tools for visualizing molecular contributions and predictions
 
 ### Directory Structure
 
@@ -61,8 +60,8 @@ git clone https://github.com/feiyangx883-ctrl/MVKAN.git
 cd MVKAN
 
 # Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+conda create -n mvkan python=3.9 -y
+conda activate mvkan
 
 # Install dependencies
 pip install -r requirements.txt
@@ -108,134 +107,24 @@ The framework supports small molecule property prediction on multiple benchmarks
 #### 1. Prepare Data
 
 ```bash
-# Data will be automatically downloaded by the framework
 # Ensure the data directory structure:
-# data/
-# ├── BBBP/
-# ├── BACE/
-# ├── SIDER/
-# └── Tox21/
+# dataset/
+# ├── BBBP.csv
+# ├── BACE.csv
+# ├── SIDER.csv
+# └── Tox21.csv
 ```
 
 #### 2. Configure Hyperparameters
 
-Edit `molgraph/hyperparameter.py`:
 
-```python
-# Example configuration
-LEARNING_RATE = 0.001
-BATCH_SIZE = 32
-EPOCHS = 100
-HIDDEN_DIM = 128
-NUM_LAYERS = 3
-DROPOUT = 0.1
-TASK_TYPE = 'classification'  # or 'regression'
-DATASET_NAME = 'BBBP'  # BACE, SIDER, Tox21, etc.
+```
+CUDA_VISIBLE_DEVICES=1
+python main.py -f bbbp -m GAT --schema AR --reduced substructure functional
+--mol_embedding 128  --batch_normalize --heads 5 --num_layers 3 --batch_size 64
+--dropout 0.18 --fold 5 --seed 42 --use_kan_readout --kan_grid_size 3 --kan_readout_norm batchnorm
 ```
 
-#### 3. Train Model
-
-```bash
-# Basic training
-python main.py
-
-# With specific arguments (if supported)
-python main.py --dataset BBBP --task classification --epochs 100
-```
-
-#### 4. Evaluate Model
-
-```bash
-# Single model evaluation
-python molgraph/testing.py --checkpoint model_checkpoint.pt
-
-# Multi-view consensus evaluation
-python molgraph/testingconsensus.py --checkpoint model_checkpoint.pt
-```
-
-#### 5. Model Interpretation
-
-```bash
-# Generate interpretability analysis
-python molgraph/interpret.py --checkpoint model_checkpoint.pt --molecule_smiles "CC(C)Cc1ccc(cc1)C(C)C"
-
-# Visualize predictions
-python molgraph/visualize.py --checkpoint model_checkpoint.pt
-```
-
-### Architecture Details
-
-#### Input Processing
-
-- **Molecular Input**: SMILES strings or RDKit Mol objects
-- **Graph Construction**: Converted to molecular graphs with:
-  - Node features (atom properties)
-  - Edge features (bond properties)
-  - Multi-view representations (atoms/bonds, fragments, substructures)
-
-#### Model Components
-
-1. **Graph Encoding**: GINE layers (`gineconv.py`)
-2. **KAN Layers**: Fourier-based KAN (`fourier_kan.py`)
-3. **Multi-view Fusion**: Consensus and integration mechanisms (`testingconsensus.py`)
-4. **Output Head**: Classification or regression prediction
-
-#### Output
-
-- **Classification**: Probability predictions with class labels
-- **Regression**: Continuous value predictions
-- **Interpretability**: Atom/fragment contribution scores
-
-### Training Pipeline
-
-```python
-# Training flow: dataset.py → fragmentation.py → graphmodel.py → training.py → checkpoint
-1. Data Loading: Load molecular SMILES/graphs
-2. Preprocessing: Generate fragments and substructures
-3. Model Building: Construct MVKAN architecture
-4. Training Loop: Forward pass → Loss calculation → Backpropagation
-5. Validation: Evaluate on validation set
-6. Testing: Final evaluation on test set
-7. Interpretation: Generate explanations
-```
-
-### Hyperparameter Tuning
-
-Key hyperparameters in `molgraph/hyperparameter.py`:
-
-```python
-LEARNING_RATE = 0.001        # Optimizer learning rate
-BATCH_SIZE = 32              # Training batch size
-EPOCHS = 100                 # Number of training epochs
-HIDDEN_DIM = 128             # Hidden dimension size
-NUM_LAYERS = 3               # Number of graph layers
-DROPOUT = 0.1                # Dropout rate
-WEIGHT_DECAY = 1e-5          # L2 regularization
-NUM_HEADS = 8                # Attention heads (if applicable)
-FOURIER_FREQ = 8             # Fourier feature frequency
-```
-
-### Visualization & Interpretation
-
-#### Molecular Graph Visualization
-
-```bash
-python molgraph/visualize.py --molecule_id 0 --save_path ./results/mol_graph.png
-```
-
-#### Substructure Contribution Analysis
-
-```bash
-python molgraph/molgraphdisplay.py --checkpoint model.pt --molecule "CCO"
-```
-
-#### Prediction Explanation
-
-The `interpret.py` module generates:
-- Atom-level importance scores
-- Fragment contributions
-- Attention weights visualization
-- Prediction confidence intervals
 
 ### Results & Benchmarks
 
@@ -243,62 +132,23 @@ Expected performance on standard benchmarks (varies based on hyperparameters):
 
 | Dataset | Task | Metric | Performance |
 |---------|------|--------|-------------|
-| BBBP | Classification | ROC-AUC | ~0.90 |
-| BACE | Classification | ROC-AUC | ~0.85 |
-| SIDER | Classification | ROC-AUC | ~0.64 |
-| Tox21 | Classification | ROC-AUC | ~0.76 |
-| ESOL | Regression | RMSE | ~0.55 |
-| Lipophilicity | Regression | RMSE | ~0.54 |
+| BBBP | Classification | ROC-AUC | ~0.93 |
+| BACE | Classification | ROC-AUC | ~0.90 |
+| SIDER | Classification | ROC-AUC | ~0.63 |
+| Tox21 | Classification | ROC-AUC | ~0.84 |
+| ESOL | Regression | RMSE | ~0.81 |
+| Lipophilicity | Regression | RMSE | ~0.61 |
+| FreeSolv | Regression | RMSE | ~1.97 |
 
 *Note: Results are approximate and may vary based on model configuration and training setup.*
 
-### Troubleshooting
 
-#### 1. CUDA Out of Memory
-```bash
-# Reduce batch size
-BATCH_SIZE = 16
-```
-
-#### 2. Slow Training
-```bash
-# Ensure PyTorch Geometric is properly installed with CUDA support
-pip install torch-geometric torch-scatter torch-sparse -f https://data.pyg.org/whl/torch-1.12.0+cu113.html
-```
-
-#### 3. RDKit Import Error
-```bash
-# Install RDKit via conda (recommended)
-conda install -c conda-forge rdkit
-```
-
-### Contributing
-
-Contributions are welcome! Please:
-1. Fork the repository
-2. Create a feature branch
-3. Submit a pull request with detailed descriptions
-
-### Citation
-
-If you use MVKAN in your research, please cite:
-
-```bibtex
-@software{mvkan2024,
-  title={MVKAN: Multi-View Kolmogorov-Arnold Networks for Molecular Property Prediction},
-  author={Feiyang Xu and Contributors},
-  year={2024},
-  url={https://github.com/feiyangx883-ctrl/MVKAN}
-}
-```
 
 ### License
 
-[Add your license here - e.g., MIT, Apache 2.0]
+[Apache 2.0]
 
-### Contact
 
-For questions or issues, please open a GitHub Issue or contact the maintainers.
 
 ---
 
@@ -320,7 +170,7 @@ For questions or issues, please open a GitHub Issue or contact the maintainers.
 - 🔄 **KAN架构**：利用基于傅里叶的KAN变体提高模型表达能力
 - 📊 **全面的基准测试**：支持流行的小分子数据集（BBBP、BACE、SIDER、Tox21等）
 - 🎯 **双重任务支持**：分类和回归任务
-- 🔍 **可解释性**：内置工具用于可视化分子贡献和预测结果
+
 
 ### 目录结构
 
@@ -359,8 +209,8 @@ git clone https://github.com/feiyangx883-ctrl/MVKAN.git
 cd MVKAN
 
 # 创建虚拟环境
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
+conda create -n mvkan python=3.9 -y
+conda activate mvkan
 
 # 安装依赖
 pip install -r requirements.txt
@@ -402,138 +252,26 @@ scikit-learn
 
 
 ### 快速开始
-
-#### 1. 准备数据
-
-```bash
-# 数据将由框架自动下载
-# 确保数据目录结构如下：
-# data/
-# ├── BBBP/
-# ├── BACE/
-# ├── SIDER/
-# └── Tox21/
-```
-
-#### 2. 配置超参数
-
-编辑 `molgraph/hyperparameter.py`：
-
-```python
-# 配置示例
-LEARNING_RATE = 0.001
-BATCH_SIZE = 32
-EPOCHS = 100
-HIDDEN_DIM = 128
-NUM_LAYERS = 3
-DROPOUT = 0.1
-TASK_TYPE = 'classification'  # 或 'regression'
-DATASET_NAME = 'BBBP'  # BACE, SIDER, Tox21, 等
-```
-
-#### 3. 训练模型
+####  1.准备数据集
 
 ```bash
-# 基础训练
-python main.py
-
-# 带指定参数的训练（如支持）
-python main.py --dataset BBBP --task classification --epochs 100
+# 保证数据文件结构:
+# dataset/
+# ├── BBBP.csv
+# ├── BACE.csv
+# ├── SIDER.csv
+# └── Tox21.csv
 ```
 
-#### 4. 评估模型
+####  2.配置超参数
 
-```bash
-# 单个模型评估
-python molgraph/testing.py --checkpoint model_checkpoint.pt
-
-# 多视图共识评估
-python molgraph/testingconsensus.py --checkpoint model_checkpoint.pt
+```
+CUDA_VISIBLE_DEVICES=1
+python main.py -f bbbp -m GAT --schema AR --reduced substructure functional
+--mol_embedding 128  --batch_normalize --heads 5 --num_layers 3 --batch_size 64
+--dropout 0.18 --fold 5 --seed 42 --use_kan_readout --kan_grid_size 3 --kan_readout_norm batchnorm
 ```
 
-#### 5. 模型解释
-
-```bash
-# 生成可解释性分析
-python molgraph/interpret.py --checkpoint model_checkpoint.pt --molecule_smiles "CC(C)Cc1ccc(cc1)C(C)C"
-
-# 可视化预测结果
-python molgraph/visualize.py --checkpoint model_checkpoint.pt
-```
-
-### 架构详解
-
-#### 输入处理
-
-- **分子输入**：SMILES字符串或RDKit Mol对象
-- **图构建**：转换为分子图，包含：
-  - 节点特征（原子属性）
-  - 边特征（键属性）
-  - 多视图表示（原子/键、碎片、子结构）
-
-#### 模型组件
-
-1. **图编码**：GINE层（`gineconv.py`）
-2. **KAN层**：傅里叶基础KAN（`fourier_kan.py`）
-3. **多视图融合**：共识和集成机制（`testingconsensus.py`）
-4. **输出头**：分类或回归预测
-
-#### 输出
-
-- **分类**：类别概率预测和标签
-- **回归**：连续值预测
-- **可解释性**：原子/碎片贡献评分
-
-### 训练流程
-
-```python
-# 训练流程：dataset.py → fragmentation.py → graphmodel.py → training.py → checkpoint
-1. 数据加载：加载分子SMILES/图
-2. 预处理：生成碎片和子结构
-3. 模型构建：构造MVKAN架构
-4. 训练循环：前向传播 → 损失计算 → 反向��播
-5. 验证：在验证集上评估
-6. 测试：在测试集上最终评估
-7. 解释：生成可解释性说明
-```
-
-### 超参数调优
-
-`molgraph/hyperparameter.py` 中的关键超参数：
-
-```python
-LEARNING_RATE = 0.001        # 优化器学习率
-BATCH_SIZE = 32              # 训练批大小
-EPOCHS = 100                 # 训练轮数
-HIDDEN_DIM = 128             # 隐藏层维度
-NUM_LAYERS = 3               # 图层数
-DROPOUT = 0.1                # Dropout比率
-WEIGHT_DECAY = 1e-5          # L2正则化
-NUM_HEADS = 8                # 注意力头数（如果适用）
-FOURIER_FREQ = 8             # 傅里叶特征频率
-```
-
-### 可视化与解释
-
-#### 分子图可视化
-
-```bash
-python molgraph/visualize.py --molecule_id 0 --save_path ./results/mol_graph.png
-```
-
-#### 子结构贡献分析
-
-```bash
-python molgraph/molgraphdisplay.py --checkpoint model.pt --molecule "CCO"
-```
-
-#### 预测解释
-
-`interpret.py` 模块生成：
-- 原子级重要性评分
-- 碎片贡献
-- 注意力权重可视化
-- 预测置信度区间
 
 ### 基准结果
 
@@ -541,59 +279,20 @@ python molgraph/molgraphdisplay.py --checkpoint model.pt --molecule "CCO"
 
 | 数据集 | 任务 | 指标 | 性能 |
 |--------|------|------|------|
-| BBBP | 分类 | ROC-AUC | ~0.90 |
-| BACE | 分类 | ROC-AUC | ~0.85 |
-| SIDER | 分类 | ROC-AUC | ~0.64 |
-| Tox21 | 分类 | ROC-AUC | ~0.76 |
-| ESOL | 回归 | RMSE | ~0.55 |
-| Lipophilicity | 回归 | RMSE | ~0.54 |
+| BBBP | 分类 | ROC-AUC | ~0.93 |
+| BACE | 分类 | ROC-AUC | ~0.90 |
+| SIDER | 分类 | ROC-AUC | ~0.63 |
+| Tox21 | 分类 | ROC-AUC | ~0.84 |
+| ESOL | 回归 | RMSE | ~0.81 |
+| Lipophilicity | 回归 | RMSE | ~0.61 |
+| FreeSolv | 回归 | RMSE | ~1.97 |
 
 *注：结果为近似值，可能因模型配置和训练设置而异。*
 
-### 常见问题解决
 
-#### 1. CUDA内存不足
-```bash
-# 减少批大小
-BATCH_SIZE = 16
-```
 
-#### 2. 训练速度慢
-```bash
-# 确保PyTorch Geometric已正确安装CUDA支持
-pip install torch-geometric torch-scatter torch-sparse -f https://data.pyg.org/whl/torch-1.12.0+cu113.html
-```
-
-#### 3. RDKit导入错误
-```bash
-# 通过conda安装RDKit（推荐）
-conda install -c conda-forge rdkit
-```
-
-### 贡献指南
-
-欢迎贡献！请：
-1. Fork 本仓库
-2. 创建特性分支
-3. 提交包含详细描述的pull request
-
-### 引用
-
-如果您在研究中使用MVKAN，请引用：
-
-```bibtex
-@software{mvkan2024,
-  title={MVKAN: Multi-View Kolmogorov-Arnold Networks for Molecular Property Prediction},
-  author={Feiyang Xu and Contributors},
-  year={2024},
-  url={https://github.com/feiyangx883-ctrl/MVKAN}
-}
-```
 
 ### 许可证
 
-[添加您的许可证 - 例如 MIT、Apache 2.0]
+[Apache 2.0]
 
-### 联系方式
-
-如有问题或问题，请提交GitHub Issue或与维护者联系。
