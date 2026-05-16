@@ -146,7 +146,7 @@ Expected performance on standard benchmarks (varies based on hyperparameters):
 
 ### License
 
-[MIN]
+[MIT]
 
 
 
@@ -294,5 +294,5 @@ python main.py -f bbbp -m GAT --schema AR --reduced substructure functional
 
 ### 许可证
 
-[MIN]
+[MIT]
 
