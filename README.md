@@ -389,8 +389,7 @@ scikit-learn
 | **BACE** | BACE抑制剂预测 | 1,513 | 2D结构 | [MoleculeNet](http://moleculenet.ai/datasets-1) |
 | **SIDER** | 药物副作用预测 | 1,427 | 2D结构 | [MoleculeNet](http://moleculenet.ai/datasets-1) |
 | **Tox21** | 毒性预测 | 7,831 | 2D结构 | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-| **ClinTox** | 临床毒性预测 | 1,478 | 2D结构 | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-| **HIV** | HIV抑制剂预测 | 41,127 | 2D结构 | [MoleculeNet](http://moleculenet.ai/datasets-1) |
+
 
 #### 回归任务
 
@@ -398,28 +397,9 @@ scikit-learn
 |--------|------|---------|------|---------|
 | **ESOL** | 水溶解度预测 | 1,128 | 2D结构 | [MoleculeNet](http://moleculenet.ai/datasets-1) |
 | **Lipophilicity** | 脂水分配系数预测 | 4,200 | 2D结构 | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-| **PPAH** | 血浆蛋白结合率预测 | 659 | 2D结构 | [MoleculeNet](http://moleculenet.ai/datasets-1) |
 | **FreeSolv** | 自由溶解能预测 | 642 | 2D结构 | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-| **SAMPL** | SAMPL挑战赛数据 | 642 | 2D结构 | [MoleculeNet](http://moleculenet.ai/datasets-1) |
 
-**快速下载脚本：**
 
-```python
-# 使用PyG内置加载器
-from torch_geometric.datasets import MoleculeNet
-
-# 加载BBBP数据集
-dataset = MoleculeNet(root='./data', name='BBBP')
-
-# 加载BACE数据集
-dataset = MoleculeNet(root='./data', name='BACE')
-
-# 加载SIDER数据集
-dataset = MoleculeNet(root='./data', name='SIDER')
-
-# 加载Tox21数据集
-dataset = MoleculeNet(root='./data', name='Tox21')
-```
 
 ### 快速开始
 
