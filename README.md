@@ -1,5 +1,4 @@
 # MV-KAN: Multi-View Kolmogorov-Arnold Networks for Molecular Property Prediction
-# MV-KAN：基于多视图Kolmogorov-Arnold网络的分子性质预测
 
 **Language / 语言:** [English](#english) | [中文](#chinese)
 
@@ -103,24 +102,6 @@ The framework supports small molecule property prediction on multiple benchmarks
 | **FreeSolv** | Free Solvation Energy | 642 | 2D structure | [MoleculeNet](http://moleculenet.ai/datasets-1) |
 
 
-**Quick Download Script:**
-
-```python
-# Use DGL or PyG built-in loaders
-from torch_geometric.datasets import MoleculeNet
-
-# Load BBBP dataset
-dataset = MoleculeNet(root='./data', name='BBBP')
-
-# Load BACE dataset
-dataset = MoleculeNet(root='./data', name='BACE')
-
-# Load SIDER dataset
-dataset = MoleculeNet(root='./data', name='SIDER')
-
-# Load Tox21 dataset
-dataset = MoleculeNet(root='./data', name='Tox21')
-```
 
 ### Quick Start
 
