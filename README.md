@@ -1,5 +1,5 @@
-# MVKAN: Multi-View Kolmogorov-Arnold Networks for Molecular Property Prediction
-# MVKAN：基于多视图Kolmogorov-Arnold网络的分子性质预测
+# MV-KAN: Multi-View Kolmogorov-Arnold Networks for Molecular Property Prediction
+# MV-KAN：基于多视图Kolmogorov-Arnold网络的分子性质预测
 
 **Language / 语言:** [English](#english) | [中文](#chinese)
 
@@ -92,8 +92,7 @@ The framework supports small molecule property prediction on multiple benchmarks
 | **BACE** | BACE Inhibition | 1,513 | 2D structure | [MoleculeNet](http://moleculenet.ai/datasets-1) |
 | **SIDER** | Side Effect Prediction | 1,427 | 2D structure | [MoleculeNet](http://moleculenet.ai/datasets-1) |
 | **Tox21** | Toxicology Prediction | 7,831 | 2D structure | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-| **ClinTox** | Clinical Toxicity | 1,478 | 2D structure | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-| **HIV** | HIV Inhibition | 41,127 | 2D structure | [MoleculeNet](http://moleculenet.ai/datasets-1) |
+
 
 #### Regression Tasks
 
@@ -101,9 +100,8 @@ The framework supports small molecule property prediction on multiple benchmarks
 |---------|------|-----------|-----------|----------|
 | **ESOL** | Water Solubility | 1,128 | 2D structure | [MoleculeNet](http://moleculenet.ai/datasets-1) |
 | **Lipophilicity** | Octanol-Water Partition | 4,200 | 2D structure | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-| **PPAH** | Plasma Protein Binding | 659 | 2D structure | [MoleculeNet](http://moleculenet.ai/datasets-1) |
 | **FreeSolv** | Free Solvation Energy | 642 | 2D structure | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-| **SAMPL** | SAMPL Challenge | 642 | 2D structure | [MoleculeNet](http://moleculenet.ai/datasets-1) |
+
 
 **Quick Download Script:**
 
