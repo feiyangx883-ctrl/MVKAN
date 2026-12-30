@@ -1,298 +1,102 @@
-# MV-KAN: Multi-View Kolmogorov-Arnold Networks for Molecular Property Prediction
+# MV-KAN: Multi-View Kolmogorov-Arnold Networks
 
-**Language / 语言:** [English](#english) | [中文](#chinese)
+PyTorch implementation of **MV-KAN** for molecular property prediction.
 
----
+The model follows the paper's three stages:
 
-<a name="english"></a>
-## English Documentation
+1. **Per-view encoding** — atom and optional reduced graphs are encoded by a GNN backbone.
+2. **Fourier-KAN Readout (FKR)** — each view's graph embedding is produced by a truncated Fourier series (`--use_kan_readout`).
+3. **Fourier-KAN Alignment (FKA)** — view embeddings are projected into a shared space by a gated Fourier-KAN projector (`--align_mode fourier`), optionally refined by cross-view self-attention (`--use_cross_attention`), mean-pooled and passed to an MLP prediction head.
 
-### Overview
+Training optionally adds the pairwise cosine alignment loss from Eq. (28) (`--lambda_align`) and a small Fourier-coefficient regularizer (`--lambda_kan_reg`).
 
-**MVKAN** (Multi-View Kolmogorov-Arnold Networks) is a deep learning framework for molecular property prediction that combines:
-- **Multi-view molecular representations** (atoms/bonds, fragments, substructures)
-- **Kolmogorov-Arnold Networks (KAN)** with Fourier feature expansion
-- **Graph Neural Networks (GNN)** for molecular structure encoding
+## Environment
 
-The framework supports both **classification** and **regression** tasks across various molecular property prediction benchmarks.
-
-### Key Features
-
-- 🧬 **Multi-view Learning**: Integrates multiple molecular representations for robust predictions
-- 🔄 **KAN Architecture**: Leverages Fourier-based KAN variants for enhanced expressiveness
-- 📊 **Comprehensive Benchmarks**: Supports popular small molecule datasets (BBBP, BACE, SIDER, Tox21, etc.)
-- 🎯 **Dual-task Support**: Classification and regression tasks
-
-### Directory Structure
-
-```
-MVKAN/
-├── main.py                          # Project entry point
-├── molgraph/
-│   ├── graphmodel.py               # Core graph neural network model
-│   ├── fourier_kan.py              # Fourier-based KAN implementation
-│   ├── gineconv.py                 # Graph Isomorphism Network layers
-│   ├── training.py                 # Training pipeline
-│   ├── testing.py                  # Single model evaluation
-│   ├── testingconsensus.py         # Multi-view consensus evaluation
-│   ├── interpret.py                # Model interpretation & visualization
-│   ├── visualize.py                # Molecular graph visualization
-│   ├── molgraphdisplay.py          # Graph display utilities
-│   ├── fragmentation.py            # Molecular fragmentation
-│   ├── substructurevocab.py        # Substructure vocabulary
-│   ├── dataset.py                  # Data loading & preprocessing
-│   ├── hyperparameter.py           # Default hyperparameters
-│   └── experiment.py               # Experiment management
-└── requirements.txt
-```
-
-### Installation
-
-#### Prerequisites
-- Python 3.8+
-- CUDA 11.0+ (optional, for GPU acceleration)
-
-#### Setup
+Python 3.10 is recommended. Install a CUDA-enabled PyTorch wheel first, then the remaining packages:
 
 ```bash
-# Clone repository
-git clone https://github.com/feiyangx883-ctrl/MVKAN.git
-cd MVKAN
-
-# Create virtual environment
-conda create -n mvkan python=3.9 -y
+conda create -n mvkan python=3.10 -y
 conda activate mvkan
-
-# Install dependencies
+# Example: install the wheel for your CUDA/driver combination from pytorch.org
+pip install torch --index-url https://download.pytorch.org/whl/cu121
 pip install -r requirements.txt
 ```
 
-#### Key Dependencies
+`deepchem` is required by `molgraph/molgraph.py` for atom/bond features and by `molgraph/dataset.py` for the random/scaffold splits. It may pull TensorFlow; if you need a lean environment, pin the DeepChem version that you verify locally and export the resulting environment.
+
+## Data
+
+Two datasets are bundled: `bace` and `bbbp`. The code expects a `dataset/_dataset.csv` row for every dataset key:
+
+```csv
+file,smiles,task,splitting,graphtask,class_number
+bace,smiles,label,random,classification,1
+bbbp,smiles,p_np,scaffold,classification,1
 ```
-torch>=1.12.0
-torch-geometric>=2.0.0
-rdkit>=2021.09
-numpy
-pandas
-matplotlib
-scikit-learn
-```
 
-### Datasets
+To add another MoleculeNet dataset, place `dataset/<name>.csv` in the repository and add a row to `_dataset.csv`. The first run creates validated CSV files, splits, graph caches and substructure vocabularies under `dataset/<name>/` and `vocab/`.
 
-The framework supports small molecule property prediction on multiple benchmarks:
+## Quick start
 
-#### Classification Tasks
-
-| Dataset | Task | # Samples | # Features | Download |
-|---------|------|-----------|-----------|----------|
-| **BBBP** | Blood-Brain Barrier Penetration | 2,050 | 2D structure | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-| **BACE** | BACE Inhibition | 1,513 | 2D structure | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-| **SIDER** | Side Effect Prediction | 1,427 | 2D structure | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-| **Tox21** | Toxicology Prediction | 7,831 | 2D structure | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-
-
-#### Regression Tasks
-
-| Dataset | Task | # Samples | # Features | Download |
-|---------|------|-----------|-----------|----------|
-| **ESOL** | Water Solubility | 1,128 | 2D structure | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-| **Lipophilicity** | Octanol-Water Partition | 4,200 | 2D structure | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-| **FreeSolv** | Free Solvation Energy | 642 | 2D structure | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-
-
-
-### Quick Start
-
-#### 1. Prepare Data
+Baseline with concatenated view embeddings and MLP readout:
 
 ```bash
-# Ensure the data directory structure:
-# dataset/
-# ├── BBBP.csv
-# ├── BACE.csv
-# ├── SIDER.csv
-# └── Tox21.csv
+python main.py -f bace -m GAT --schema AR \
+  --reduced substructure functional \
+  --align_mode none --fold 5 --seed 42 --gpu 0
 ```
 
-#### 2. Configure Hyperparameters
-
-
-```
-CUDA_VISIBLE_DEVICES=1
-python main.py -f bbbp -m GAT --schema AR --reduced substructure functional
---mol_embedding 128  --batch_normalize --heads 5 --num_layers 3 --batch_size 64
---dropout 0.18 --fold 5 --seed 42 --use_kan_readout --kan_grid_size 3 --kan_readout_norm batchnorm
-```
-
-
-### Results & Benchmarks
-
-Expected performance on standard benchmarks (varies based on hyperparameters):
-
-| Dataset | Task | Metric | Performance |
-|---------|------|--------|-------------|
-| BBBP | Classification | ROC-AUC | ~0.93 |
-| BACE | Classification | ROC-AUC | ~0.90 |
-| SIDER | Classification | ROC-AUC | ~0.63 |
-| Tox21 | Classification | ROC-AUC | ~0.84 |
-| ESOL | Regression | RMSE | ~0.81 |
-| Lipophilicity | Regression | RMSE | ~0.61 |
-| FreeSolv | Regression | RMSE | ~1.97 |
-
-*Note: Results are approximate and may vary based on model configuration and training setup.*
-
-
-
-### License
-
-[MIT]
-
-
-
----
-
-<a name="chinese"></a>
-## 中文文档
-
-### 项目概述
-
-**MVKAN**（多视图Kolmogorov-Arnold网络）是一个用于分子性质预测的深度学习框架，结合了：
-- **多视图分子表示**（原子/键、碎片、子结构）
-- **Kolmogorov-Arnold网络(KAN)** 与傅里叶特征扩展
-- **图神经网络(GNN)** 用于分子结构编码
-
-该框架支持**分类**和**回归**任务，适用于各种分子性质预测基准测试。
-
-### 主要特性
-
-- 🧬 **多视图学习**：集成多种分子表示形式以实现鲁棒预测
-- 🔄 **KAN架构**：利用基于傅里叶的KAN变体提高模型表达能力
-- 📊 **全面的基准测试**：支持流行的小分子数据集（BBBP、BACE、SIDER、Tox21等）
-- 🎯 **双重任务支持**：分类和回归任务
-
-
-### 目录结构
-
-```
-MVKAN/
-├── main.py                          # 项目入口
-├── molgraph/
-│   ├── graphmodel.py               # 核心图神经网络模型
-│   ├── fourier_kan.py              # 傅里叶基础KAN实现
-│   ├── gineconv.py                 # 图同构网络层
-│   ├── training.py                 # 训练流程
-│   ├── testing.py                  # 单个模型评估
-│   ├── testingconsensus.py         # 多视图共识评估
-│   ├── interpret.py                # 模型解释与可视化
-│   ├── visualize.py                # 分子图可视化
-│   ├── molgraphdisplay.py          # 图表显示工具
-│   ├── fragmentation.py            # 分子碎片化
-│   ├── substructurevocab.py        # 子结构词表
-│   ├── dataset.py                  # 数据加载与预处理
-│   ├── hyperparameter.py           # 默认超参数
-│   └── experiment.py               # 实验管理
-└── requirements.txt
-```
-
-### 安装
-
-#### 系统要求
-- Python 3.8+
-- CUDA 11.0+（可选，用于GPU加速）
-
-#### 步骤
+MV-KAN (FKR + FKA + cross-view attention + alignment loss):
 
 ```bash
-# 克隆仓库
-git clone https://github.com/feiyangx883-ctrl/MVKAN.git
-cd MVKAN
-
-# 创建虚拟环境
-conda create -n mvkan python=3.9 -y
-conda activate mvkan
-
-# 安装依赖
-pip install -r requirements.txt
+python main.py -f bace -m GAT --schema AR \
+  --reduced substructure functional \
+  --use_kan_readout \
+  --align_mode fourier \
+  --use_cross_attention \
+  --lambda_align 0.1 \
+  --kan_grid_size 4 \
+  --align_dim 256 --align_heads 4 \
+  --fold 5 --seed 42 --gpu 0
 ```
 
-#### 主要依赖
-```
-torch>=1.12.0
-torch-geometric>=2.0.0
-rdkit>=2021.09
-numpy
-pandas
-matplotlib
-scikit-learn
-```
-
-### 数据集
-
-该框架支持多个基准数据集上的小分子性质预测：
-
-#### 分类任务
-
-| 数据集 | 任务 | 样本数 | 特征 | 下载链接 |
-|--------|------|---------|------|---------|
-| **BBBP** | 血脑屏障通透性预测 | 2,050 | 2D结构 | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-| **BACE** | BACE抑制剂预测 | 1,513 | 2D结构 | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-| **SIDER** | 药物副作用预测 | 1,427 | 2D结构 | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-| **Tox21** | 毒性预测 | 7,831 | 2D结构 | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-
-
-#### 回归任务
-
-| 数据集 | 任务 | 样本数 | 特征 | 下载链接 |
-|--------|------|---------|------|---------|
-| **ESOL** | 水溶解度预测 | 1,128 | 2D结构 | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-| **Lipophilicity** | 脂水分配系数预测 | 4,200 | 2D结构 | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-| **FreeSolv** | 自由溶解能预测 | 642 | 2D结构 | [MoleculeNet](http://moleculenet.ai/datasets-1) |
-
-
-
-### 快速开始
-####  1.准备数据集
+Useful controlled variants:
 
 ```bash
-# 保证数据文件结构:
-# dataset/
-# ├── BBBP.csv
-# ├── BACE.csv
-# ├── SIDER.csv
-# └── Tox21.csv
+# MLP projector with the same gate/skip/LayerNorm wrapper
+python main.py ... --align_mode mlp
+# linear projector with the same wrapper
+python main.py ... --align_mode linear
+# no alignment loss
+python main.py ... --lambda_align 0
+# CPU smoke test (use bace because it is bundled)
+python main.py -f bace -m GAT --schema A \
+  --align_mode none --num_epochs 2 --fold 1 --gpu -1
 ```
 
-####  2.配置超参数
+`--schema` controls which views are encoded: `A` is atom-only, `R` is reduced-only, and `AR` is atom plus reduced views. `--reduced` accepts `substructure`, `functional`, `junctiontree`, `cluster`, and `pharmacophore`.
 
-```
-CUDA_VISIBLE_DEVICES=1
-python main.py -f bbbp -m GAT --schema AR --reduced substructure functional
---mol_embedding 128  --batch_normalize --heads 5 --num_layers 3 --batch_size 64
---dropout 0.18 --fold 5 --seed 42 --use_kan_readout --kan_grid_size 3 --kan_readout_norm batchnorm
-```
+`--align_mode fourier` is the proposed FKA projector. `mlp` and `linear` are parameterized controls using the same gating/skip/normalization wrapper. `--align_loss_on` selects whether the cosine loss is applied to the projected tokens or the post-attention refined tokens (default: `refined`).
 
+### Paper-fidelity flags
 
-### 基准结果
+The implementation keeps paper-faithful defaults:
 
-标准基准上的预期性能（根据超参数变化）：
+- Fourier coefficients are fixed-grid harmonics scaled by `--kan_freq_scale` (Eq. 8); `--kan_adaptive_freq` is an optional extension.
+- Readout input normalization and residual connections are off by default (`--kan_input_norm`, `--kan_readout_residual` are optional extensions).
+- Output normalization after the readout is optional (`--kan_readout_norm`).
+- The classification head is the paper's MLP; no extra KAN classifier branch is used.
 
-| 数据集 | 任务 | 指标 | 性能 |
-|--------|------|------|------|
-| BBBP | 分类 | ROC-AUC | ~0.93 |
-| BACE | 分类 | ROC-AUC | ~0.90 |
-| SIDER | 分类 | ROC-AUC | ~0.63 |
-| Tox21 | 分类 | ROC-AUC | ~0.84 |
-| ESOL | 回归 | RMSE | ~0.81 |
-| Lipophilicity | 回归 | RMSE | ~0.61 |
-| FreeSolv | 回归 | RMSE | ~1.97 |
+## Outputs
 
-*注：结果为近似值，可能因模型配置和训练设置而异。*
+Each run creates a timestamped directory under `dataset/<dataset>/<model_tag>_.../` with:
 
+- `checkpoints/` — best model per fold and `config.json`;
+- `logs/` — per-fold training/validation/test logs;
+- `results/` — per-fold results and final mean/std summaries.
 
+The code is single-process per run. On a multi-GPU server assign one job per GPU with `CUDA_VISIBLE_DEVICES` and pass `--gpu 0` (or the appropriate local index). On a laptop use `--gpu -1` for CPU smoke tests and `--gpu 0` when CUDA is available.
 
+## Scope and notes
 
-### 许可证
-
-[MIT]
-
+This repository contains the training/evaluation implementation and the two bundled datasets. It does not include the optional Optuna hyperparameter search, consensus testing, or visualization helpers that were present in the original snapshot; those were removed to keep the training path reproducible and free of heavy optional dependencies. The original paper's full benchmark tables are not stored here and should be regenerated with the code and data versions you use.

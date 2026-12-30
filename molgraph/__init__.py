@@ -1,19 +1,42 @@
-# __init__.py
-from .substructurevocab import *
-from .molgraph import *
-from .molgraphdisplay import *
-from .utilsonehot import *
-from .utilsmol import *
-from .utilsgraph import *
-from .dataset import *
-from .experiment import *
-from .graphmodel import *
-from .gineconv import *
-from .training import *
-from .testing import *
-from .testingconsensus import *
-from .hyperparameter import *
-from .visualize import *
-from .interpret import *
-from .fragmentation import *
-from .fourier_kan import *
+"""Core package for MV-KAN."""
+
+from .fourier_kan import KANLinear
+from .fourier_alignment import (
+    CrossViewAttention,
+    ViewProjector,
+    pairwise_cosine_alignment_loss,
+)
+from .graphmodel import GNN_Combine, load_model
+from .dataset import (
+    generateDataLoader,
+    generateDatasetSplitting,
+    generateGraphDataset,
+    generateReducedGraphDict,
+    generateVocabTrain,
+    getDataset,
+    getNumberofSmiles,
+    getPosWeight,
+)
+from .experiment import ArgumentParser, set_experiment_name, set_seed
+from .training import Trainer
+
+__all__ = [
+    "KANLinear",
+    "ViewProjector",
+    "CrossViewAttention",
+    "pairwise_cosine_alignment_loss",
+    "GNN_Combine",
+    "load_model",
+    "Trainer",
+    "ArgumentParser",
+    "generateDataLoader",
+    "generateDatasetSplitting",
+    "generateGraphDataset",
+    "generateReducedGraphDict",
+    "generateVocabTrain",
+    "getDataset",
+    "getNumberofSmiles",
+    "getPosWeight",
+    "set_experiment_name",
+    "set_seed",
+]

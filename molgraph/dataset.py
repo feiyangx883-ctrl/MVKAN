@@ -873,7 +873,7 @@ def generateVocabTrain(file, splitting_seed, splitting_fold=1, vocab_len=100):
         vocab_path = 'vocab/'+vocab_file+'.txt'
         if os.path.exists(vocab_path):
             print('Vocab files already exist')
-            return
+            continue
         generate_vocab(smiles_list, vocab_len, vocab_path)
 
 # generate tokenizer using vocab path
