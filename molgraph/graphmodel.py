@@ -51,7 +51,7 @@ def load_model(args, fold_number: int = 0):
         "kan_input_norm": args.kan_input_norm,
         "kan_readout_residual": args.kan_readout_residual,
         "align_mode": args.align_mode,
-        "align_dim": args.align_dim,
+        "align_dim": args.align_dim or args.mol_embedding,
         "use_cross_attention": args.use_cross_attention,
         "align_heads": args.align_heads,
     }
